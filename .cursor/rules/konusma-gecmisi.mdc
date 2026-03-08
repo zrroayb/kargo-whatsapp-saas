@@ -1,0 +1,12 @@
+---
+description: Her sorguda konuşma geçmişi dosyasını oku ve bağlamı oradan al
+alwaysApply: true
+---
+
+# Konuşma geçmişi kuralı
+
+- **Her yeni kullanıcı sorgusunda** proje kökündeki `KONUSMA_GECMISI.md` dosyasını oku.
+- Orada yazılan önceki konuşma özetlerini ve proje bağlamını dikkate al.
+- Yeni önemli kararlar veya konuşma özetleri varsa, yanıtından sonra `KONUSMA_GECMISI.md` dosyasına uygun bir madde ekle (tarih + kısa özet).
+
+Bu sayede oturumlar arasında süreklilik sağlanır.

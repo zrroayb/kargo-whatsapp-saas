@@ -1,0 +1,113 @@
+// Kargo WhatsApp SaaS - Veritabanı Şeması
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
+// Tenant = SaaS müşterisi (şirket / e-ticaret mağaza)
+model Tenant {
+  id                  String   @id @default(cuid())
+  name                String
+  email               String   @unique
+  plan                String   @default("starter") // starter, pro, business
+  customLimitOverride Int?     // Admin atar; doluysa aylık limit bu (plan+addon yerine)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  users       User[]
+  connections Connection[]
+  usageLogs   UsageLog[]
+  usageAddons UsageAddon[]
+  settings    TenantSettings?
+}
+
+// Giriş yapan kullanıcı; her kullanıcı bir tenant'a bağlı. role=admin olanlar tüm kiracıları yönetebilir.
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  tenantId     String
+  role         String   @default("tenant") // tenant | admin
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([tenantId])
+}
+
+// Bağlantılar (WhatsApp, Shopify, Trendyol, Etsy)
+model Connection {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  type      String   // whatsapp, shopify, trendyol, etsy
+  status    String   @default("disconnected") // connected, disconnected, token_expiring
+  config    Json     // Encrypted tokens, credentials
+  metadata  Json?    // display name, shop url, etc.
+  expiresAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, type])
+}
+
+// Tenant ayarları (marka, karşılama, iade, SSS)
+model TenantSettings {
+  id               String   @id @default(cuid())
+  tenantId         String   @unique
+  tenant           Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  companyName      String?  // Marka / mağaza adı (karşılama görünümü)
+  logoUrl          String?  // Logo URL (karşılama ve mesajlarda marka)
+  tagline          String?  // Kısa slogan (opsiyonel)
+  welcomeMessage   String?  @db.Text
+  returnPolicy     String?  @db.Text
+  faq              Json?    // [{question, answer}]
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+// Kullanım logları (mesaj, sorgu sayacı)
+model UsageLog {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  eventType String   // whatsapp_message_sent, order_query, tracking_link_sent
+  metadata  Json?    // phone, platform, etc.
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, eventType, createdAt])
+}
+
+// Ek mesaj paketleri (top-up)
+model UsageAddon {
+  id            String   @id @default(cuid())
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  periodMonth   String   // "2025-02"
+  addonMessages Int
+  amountPaid    Int      // kuruş cinsinden
+  stripePaymentId String?
+  createdAt     DateTime @default(now())
+
+  @@index([tenantId, periodMonth])
+}
+
+// Konuşma context (Redis tercih edilebilir, fallback için)
+model ConversationSession {
+  id        String   @id @default(cuid())
+  phone     String
+  tenantId  String
+  step      String?
+  context   Json?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@unique([phone, tenantId])
+  @@index([expiresAt])
+}
