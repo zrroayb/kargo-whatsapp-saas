@@ -58,7 +58,7 @@ async function proxy(
   };
   if (isAdminPath) {
     headers["x-is-admin"] = "true";
-  } else {
+  } else if (tenantId) {
     headers["x-tenant-id"] = tenantId;
   }
 
