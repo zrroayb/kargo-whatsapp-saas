@@ -4,6 +4,10 @@ import { searchTrendyolOrders } from "../integrations/trendyol.js";
 import { searchEtsyOrders } from "../integrations/etsy.js";
 import { getCarrierTrackingUrl } from "./trackingLinks.js";
 
+type ShopifyConfig = { storeUrl: string; accessToken: string };
+type TrendyolConfig = { sellerId: string; apiKey: string; apiSecret: string };
+type EtsyConfig = { shopId: string; accessToken: string };
+
 const prisma = new PrismaClient();
 
 interface OrderResult {
@@ -33,13 +37,13 @@ export async function searchOrdersAndGetTrackingLink(
   const promises: Promise<OrderResult | null>[] = [];
 
   if (shopify) {
-    promises.push(searchShopifyOrders(shopify.config as Record<string, string>, phoneNormalized, maybeOrderId));
+    promises.push(searchShopifyOrders(shopify.config as unknown as ShopifyConfig, phoneNormalized, maybeOrderId));
   }
   if (trendyol) {
-    promises.push(searchTrendyolOrders(trendyol.config as Record<string, string>, phoneNormalized, maybeOrderId));
+    promises.push(searchTrendyolOrders(trendyol.config as unknown as TrendyolConfig, phoneNormalized, maybeOrderId));
   }
   if (etsy) {
-    promises.push(searchEtsyOrders(etsy.config as Record<string, string>, phoneNormalized, maybeOrderId));
+    promises.push(searchEtsyOrders(etsy.config as unknown as EtsyConfig, phoneNormalized, maybeOrderId));
   }
 
   const resolved = await Promise.all(promises);

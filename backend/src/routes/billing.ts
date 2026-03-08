@@ -6,7 +6,7 @@ const prisma = new PrismaClient();
 export const billingRouter = Router();
 
 const stripeSecret = process.env.STRIPE_SECRET_KEY;
-const stripe = stripeSecret ? new Stripe(stripeSecret, { apiVersion: "2024-11-20.acacia" }) : null;
+const stripe = stripeSecret ? new Stripe(stripeSecret, { apiVersion: "2023-10-16" }) : null;
 
 const PLAN_PRICES: Record<string, number> = {
   starter: 49900, // kuruş

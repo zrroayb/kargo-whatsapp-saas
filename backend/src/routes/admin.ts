@@ -41,10 +41,13 @@ adminRouter.get("/tenants", async (_req: Request, res: Response) => {
 
 adminRouter.patch("/tenants/:id", async (req: Request, res: Response) => {
   const { id } = req.params;
-  const { plan, customLimitOverride } = req.body as { plan?: string; customLimitOverride?: number | null };
+  const { plan, customLimitOverride } = req.body as { plan?: string; customLimitOverride?: number | null | string };
   const data: { plan?: string; customLimitOverride?: number | null } = {};
   if (plan !== undefined && ["starter", "pro", "business"].includes(plan)) data.plan = plan;
-  if (customLimitOverride !== undefined) data.customLimitOverride = customLimitOverride === null || customLimitOverride === "" ? null : Number(customLimitOverride);
+  if (customLimitOverride !== undefined) {
+    const v = customLimitOverride;
+    data.customLimitOverride = (v === null || v === "") ? null : Number(v);
+  }
   if (Object.keys(data).length === 0) return res.status(400).json({ error: "Güncellenecek alan yok" });
   const tenant = await prisma.tenant.update({
     where: { id },
